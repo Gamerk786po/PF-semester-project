@@ -1,4 +1,6 @@
+#define _CRT_SECURE_NO_WARNINGS
 #include <iostream>
+#include <cstring>
 using namespace std;
 // ============================================================================
 //  CIRCUIT CASCADE  -  STARTER DATA (constants and tables only, no logic)
@@ -117,7 +119,67 @@ const char TEST_BOARD[4][ROWS][2 * COLS + 1] = {
 // Entry Function for our Project
 int main()
 {
-    cout << "Hello";
+    // Naming functionality
+    char rawName[::NAME_SIZE];
+    char name[::NAME_SIZE];
+    bool verified = false;
+    while (!verified) {
+        verified = true;
+        cout << "Enter your name: ";
+        // check to stop user from entering more than 20 characters
+        if (!cin.getline(rawName, ::NAME_SIZE))
+        {
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "Invalid name. Use 1 to 20 letters, digits or spaces, with at least one letter." << endl;
+            verified = false;
+            continue;
+        }
+        // Code to trim starting and trailing spaces
+        /*
+        Keep track of actual start and ending of the name, and then write the name in name array from rawName from start to end
+        */
+        int start = 0;
+        int len = strlen(rawName);
+        int end = len - 1;
+        while (start < len && rawName[start] == ' ')
+            start++;
+        while (end > start && rawName[end] == ' ')
+            end--;
+        int writeI = 0;
+        while (start <= end)
+        {
+            name[writeI] = rawName[start];
+            start++;
+            writeI++;
+        }
+        name[writeI] = '\0';
+        int letterCount = 0;
+        // Check for name rules
+        for (int i = 0; name[i] != '\0'; i++)
+        {
+            // Each variable tracking the character
+            char ch = name[i];
+            bool isLetter = (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+            bool isDigit = (ch >= '0' && ch <= '9');
+            bool isSpace = (ch == ' ');
+            if (!isLetter && !isDigit && !isSpace)
+            {
+                verified = false;
+                break;
+            }
+            if (isLetter)
+            {
+                letterCount++;
+            }
+        }
+        if(!(letterCount > 0))
+            verified = false;
+        // verified == false show error prompt
+        if (!verified)
+            cout << "Invalid name. Use 1 to 20 letters, digits or spaces, with at least one letter." << endl;
+    }
+    cout << "Welcome, " << name << "!" << endl;
     return 0;
 }
 
