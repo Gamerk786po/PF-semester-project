@@ -1,6 +1,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include <iostream>
 #include <iomanip>
+#include <ctime>
 #include <cstring>
 using namespace std;
 
@@ -118,7 +119,13 @@ const char TEST_BOARD[4][ROWS][2 * COLS + 1] = {
         "L3I1L3L2L0L3L1L3",
         "T1X2T3T3I1L3L1L2" }
 };
-
+const char RESET[] = "\033[0m";
+const char CYAN[] = "\033[36m";
+const char MAGENTA[] = "\033[45;97m";
+const char BLUE[] = "\033[44;97m";
+const char YELLOW[] = "\033[33m";
+const char GRAY[] = "\033[90m";
+const char RED[] = "\033[31m";
 // Entry Function for our Project
 int main()
 {
@@ -152,7 +159,7 @@ int main()
         Keep track of actual start and ending of the name, and then write the name in name array from rawName from start to end
         */
         int start = 0;
-        int len = strlen(rawName);
+        int len = (int)strlen(rawName);
         int end = len - 1;
         while (start < len && rawName[start] == ' ')
             start++;
@@ -224,7 +231,7 @@ int main()
             }
 
             // Ignoring the starting and trailing spaces
-            int len = strlen(line);
+            int len = (int)strlen(line);
             int start = 0;
             while (start < len && line[start] == ' ')
                 start++;
@@ -302,7 +309,7 @@ int main()
                         continue;
                     }
                     // Ignoring the starting and trailing spaces
-                    int len = strlen(line);
+                    int len = (int)strlen(line);
                     int start = 0;
                     while (start < len && line[start] == ' ')
                         start++;
@@ -347,7 +354,194 @@ int main()
                 if (levelChoice == 0) {
                     exitLoopMenu = true;
                 }
-                else {
+                else
+                {
+                    srand((unsigned)time(0));
+                    int lvl = levelChoice - 1;
+
+                    // The arrays to draw the board
+                    int tileType[ROWS][COLS];
+                    int tileRot[ROWS][COLS];
+                    bool fixedTile[ROWS][COLS];
+                    bool powered[ROWS][COLS];
+
+                    // Level variables
+                    int score = 0;
+                    int movesLeft = LEVEL_MOVES[lvl];
+                    int maxMoves = LEVEL_MOVES[lvl];
+                    int hintsLeft = LEVEL_HINTS[lvl];
+                    int targetScore = LEVEL_TARGET[lvl];
+
+                    // Fix all tiles power and fixed to false
+                    for (int r = 0; r < ROWS; r++) {
+                        for (int c = 0; c < COLS; c++) {
+                            powered[r][c] = false;
+                            fixedTile[r][c] = false;
+                        }
+                    }
+
+                    // draw the board based on the constant LEVELLAYOUT
+                    for (int i = 0; i < ROWS; i++)
+                    {
+                        for (int j = 0; j < COLS; j++)
+                        {
+                            char layoutCh = LEVEL_LAYOUT[lvl][i][j];
+                            if (layoutCh == 'S')
+                            {
+                                tileType[i][j] = SOURCE;
+                                tileRot[i][j] = 0;
+                                fixedTile[i][j] = true;
+                            }
+                            else if (layoutCh == 'B')
+                            {
+                                tileType[i][j] = BATTERY;
+                                tileRot[i][j] = 0;
+                                fixedTile[i][j] = true;
+                            }
+                            else
+                            {
+                                int random = rand() % 100;
+                                int type = STRAIGHT;
+                                int commulative = 0;
+                                for (int k = 0; k < 4; k++)
+                                {
+                                    commulative += GEN_WEIGHT[k];
+                                    if (random < commulative)
+                                    {
+                                        type = k;
+                                        break;
+                                    }
+                                }
+                                tileType[i][j] = type;
+                                tileRot[i][j] = rand() % 3;
+                            }
+                        }
+                    }
+
+                    cout << endl;
+                    cout << endl;
+                    cout << "================================================================================" << endl;
+                    cout << "LEVEL " << levelChoice << ": " << LEVEL_NAME[lvl]
+                        << GRAY << "        Player: " << name << RESET << endl;
+                    cout << GRAY << "Moves left: " << RESET << movesLeft << "/" << maxMoves
+                        << GRAY << "    Score: " << YELLOW <<score << " / " << targetScore << RESET
+                        << "    Hints: " << hintsLeft << endl;
+                    cout << "================================================================================" << endl;
+
+                    cout << "    ";
+                    for (int j = 0; j < COLS; j++) {
+
+                        cout << "  " << BLUE << j << RESET << "   ";
+                    }
+                    cout << endl;
+
+                    for (int i = 0; i < ROWS; i++) {
+                        char topLine[COLS * 6 + 1];
+                        char midLine[COLS * 6 + 1];
+                        char botLine[COLS * 6 + 1];
+                        int pos = 0;
+
+                        // Each cell consist of three lines topLine, midLine and bottomLine
+                        // Find out the direction of tile using BASE_OPEN
+                        for (int j = 0; j < COLS; j++) {
+                            int type = tileType[i][j];
+                            int rot = tileRot[i][j];
+
+                            bool openUp = BASE_OPEN[type][(UP - rot + 4) % 4];
+                            bool openRight = BASE_OPEN[type][(RIGHT - rot + 4) % 4];
+                            bool openDown = BASE_OPEN[type][(DOWN - rot + 4) % 4];
+                            bool openLeft = BASE_OPEN[type][(LEFT - rot + 4) % 4];
+
+                            char topArm;
+                            if (openUp) {
+                                topArm = '|';
+                            }
+                            else {
+                                topArm = ' ';
+                            }
+
+                            char botArm;
+                            if (openDown) {
+                                botArm = '|';
+                            }
+                            else {
+                                botArm = ' ';
+                            }
+
+                            char center;
+                            if (type == SOURCE) {
+                                center = 'S';
+                            }
+                            else if (type == BATTERY) {
+                                center = 'B';
+                            }
+                            else if (powered[i][j]) {
+                                center = '*';
+                            }
+                            else if (type == STRAIGHT) {
+                                if (rot % 2 == 0) {
+                                    center = '|';
+                                }
+                                else {
+                                    center = '-';
+                                }
+                            }
+                            else {
+                                center = '+';
+                            }
+
+                            // Top row
+                            topLine[pos] = ' ';
+                            topLine[pos + 1] = ' ';
+                            topLine[pos + 2] = topArm;
+                            topLine[pos + 3] = ' ';
+                            topLine[pos + 4] = ' ';
+                            topLine[pos + 5] = ' ';
+
+                            // Middle row:
+                            if (openLeft) {
+                                midLine[pos] = '-';
+                                midLine[pos + 1] = '-';
+                            }
+                            else {
+                                midLine[pos] = ' ';
+                                midLine[pos + 1] = ' ';
+                            }
+                            midLine[pos + 2] = center;
+                            if (openRight) {
+                                midLine[pos + 3] = '-';
+                                midLine[pos + 4] = '-';
+                            }
+                            else {
+                                midLine[pos + 3] = ' ';
+                                midLine[pos + 4] = ' ';
+                            }
+                            midLine[pos + 5] = ' ';
+
+                            // Bottom row: "  |   "
+                            botLine[pos] = ' ';
+                            botLine[pos + 1] = ' ';
+                            botLine[pos + 2] = botArm;
+                            botLine[pos + 3] = ' ';
+                            botLine[pos + 4] = ' ';
+                            botLine[pos + 5] = ' ';
+
+                            pos += 6;
+                        }
+
+                        topLine[pos] = '\0';
+                        midLine[pos] = '\0';
+                        botLine[pos] = '\0';
+
+                        pos = 0;
+                        
+                        cout << "    " << topLine << endl;
+                        cout << "  " << BLUE << i << RESET << " " << midLine << endl;
+                        cout << "    " << botLine << endl;
+
+                        cout << endl;
+                    }
+                }
                     
             }
             break;
