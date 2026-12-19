@@ -129,7 +129,7 @@ const char RED[] = "\033[31m";
 // Entry Function for our Project
 int main()
 {
-    system("");
+    //system("");
     // Arrays to store the highscore table
     char hsName[MAX_SCORES][NAME_SIZE];
     int hsScore[MAX_SCORES];
@@ -497,129 +497,205 @@ int main()
 
                     // level loop
                     bool win = false;
-                    while(!win && movesLeft > -1)
-                    cout << endl;
-                    cout << endl;
-                    cout << "================================================================================" << endl;
-                    cout << "LEVEL " << levelChoice << ": " << LEVEL_NAME[lvl]
-                        << GRAY << "        Player: " << name << RESET << endl;
-                    cout << GRAY << "Moves left: " << RESET << movesLeft << "/" << maxMoves
-                        << GRAY << "    Score: " << YELLOW <<score << " / " << targetScore << RESET
-                        << "    Hints: " << hintsLeft << endl;
-                    cout << "================================================================================" << endl;
+                    bool isQuit = false;
+                    while (movesLeft > 0 && !win && !isQuit)
+                    {
+                        cout << endl;
+                        cout << endl;
+                        cout << "================================================================================" << endl;
+                        cout << "LEVEL " << levelChoice << ": " << LEVEL_NAME[lvl]
+                            << GRAY << "        Player: " << name << RESET << endl;
+                        cout << GRAY << "Moves left: " << RESET << movesLeft << "/" << maxMoves
+                            << GRAY << "    Score: " << YELLOW << score << " / " << targetScore << RESET
+                            << "    Hints: " << hintsLeft << endl;
+                        cout << "================================================================================" << endl;
 
-                    cout << "    ";
-                    for (int j = 0; j < COLS; j++) {
-
-                        cout << "  " << BLUE << j << RESET << "   ";
-                    }
-                    cout << endl;
-
-                    for (int i = 0; i < ROWS; i++) {
-                        char topLine[COLS * 6 + 1];
-                        char midLine[COLS * 6 + 1];
-                        char botLine[COLS * 6 + 1];
-                        int pos = 0;
-
-                        // Each cell consist of three lines topLine, midLine and bottomLine
-                        // Find out the direction of tile using BASE_OPEN
+                        cout << "    ";
                         for (int j = 0; j < COLS; j++) {
-                            int type = tileType[i][j];
-                            int rot = tileRot[i][j];
+                            cout << "  " << BLUE << j << RESET << "   ";
+                        }
+                        cout << endl;
 
-                            bool openUp = BASE_OPEN[type][(UP - rot + 4) % 4];
-                            bool openRight = BASE_OPEN[type][(RIGHT - rot + 4) % 4];
-                            bool openDown = BASE_OPEN[type][(DOWN - rot + 4) % 4];
-                            bool openLeft = BASE_OPEN[type][(LEFT - rot + 4) % 4];
+                        for (int i = 0; i < ROWS; i++) {
+                            char topLine[COLS * 6 + 1];
+                            char midLine[COLS * 6 + 1];
+                            char botLine[COLS * 6 + 1];
+                            int pos = 0;
 
-                            char topArm;
-                            if (openUp) {
-                                topArm = '|';
-                            }
-                            else {
-                                topArm = ' ';
-                            }
+                            // Each cell consist of three lines topLine, midLine and bottomLine
+                            // Find out the direction of tile using BASE_OPEN
+                            for (int j = 0; j < COLS; j++) {
+                                int type = tileType[i][j];
+                                int rot = tileRot[i][j];
 
-                            char botArm;
-                            if (openDown) {
-                                botArm = '|';
-                            }
-                            else {
-                                botArm = ' ';
-                            }
+                                bool openUp = BASE_OPEN[type][(UP - rot + 4) % 4];
+                                bool openRight = BASE_OPEN[type][(RIGHT - rot + 4) % 4];
+                                bool openDown = BASE_OPEN[type][(DOWN - rot + 4) % 4];
+                                bool openLeft = BASE_OPEN[type][(LEFT - rot + 4) % 4];
 
-                            char center;
-                            if (type == SOURCE) {
-                                center = 'S';
-                            }
-                            else if (type == BATTERY) {
-                                center = 'B';
-                            }
-                            else if (powered[i][j]) {
-                                center = '*';
-                            }
-                            else if (type == STRAIGHT) {
-                                if (rot % 2 == 0) {
-                                    center = '|';
+                                char topArm;
+                                if (openUp) {
+                                    topArm = '|';
                                 }
                                 else {
-                                    center = '-';
+                                    topArm = ' ';
+                                }
+
+                                char botArm;
+                                if (openDown) {
+                                    botArm = '|';
+                                }
+                                else {
+                                    botArm = ' ';
+                                }
+
+                                char center;
+                                if (type == SOURCE) {
+                                    center = 'S';
+                                }
+                                else if (type == BATTERY) {
+                                    center = 'B';
+                                }
+                                else if (powered[i][j]) {
+                                    center = '*';
+                                }
+                                else if (type == STRAIGHT) {
+                                    if (rot % 2 == 0) {
+                                        center = '|';
+                                    }
+                                    else {
+                                        center = '-';
+                                    }
+                                }
+                                else {
+                                    center = '+';
+                                }
+
+                                // Top row
+                                topLine[pos] = ' ';
+                                topLine[pos + 1] = ' ';
+                                topLine[pos + 2] = topArm;
+                                topLine[pos + 3] = ' ';
+                                topLine[pos + 4] = ' ';
+                                topLine[pos + 5] = ' ';
+
+                                // Middle row:
+                                if (openLeft) {
+                                    midLine[pos] = '-';
+                                    midLine[pos + 1] = '-';
+                                }
+                                else {
+                                    midLine[pos] = ' ';
+                                    midLine[pos + 1] = ' ';
+                                }
+                                midLine[pos + 2] = center;
+                                if (openRight) {
+                                    midLine[pos + 3] = '-';
+                                    midLine[pos + 4] = '-';
+                                }
+                                else {
+                                    midLine[pos + 3] = ' ';
+                                    midLine[pos + 4] = ' ';
+                                }
+                                midLine[pos + 5] = ' ';
+
+                                // Bottom row: "  |   "
+                                botLine[pos] = ' ';
+                                botLine[pos + 1] = ' ';
+                                botLine[pos + 2] = botArm;
+                                botLine[pos + 3] = ' ';
+                                botLine[pos + 4] = ' ';
+                                botLine[pos + 5] = ' ';
+
+                                pos += 6;
+                            }
+
+                            topLine[pos] = '\0';
+                            midLine[pos] = '\0';
+                            botLine[pos] = '\0';
+
+                            pos = 0;
+
+                            cout << "    " << topLine << endl;
+                            cout << "  " << BLUE << i << RESET << " " << midLine << endl;
+                            cout << "    " << botLine << endl;
+
+                            cout << endl;
+                        }
+                        cout << "OK. Build a path from S to a battery B." << endl;
+                        cout << endl;
+                        cout << " Commands: R row col | S row col U/D/L/R | H = hint | HELP | Q = quit" << endl << ">";
+                        char rawCommand[LINE_SIZE];
+                        char command[LINE_SIZE];
+                        if (!cin.getline(rawCommand, LINE_SIZE)) {
+                            if (cin.eof()) {
+                                return 0;
+                            }
+                            cin.clear();
+                            cin.ignore(10000, '\n');
+                            continue;
+                        }
+                        // Removing starting and trailing spaces
+                        int rawCommandLen = (int)strlen(rawCommand);
+                        int start = 0, end = rawCommandLen - 1;
+                        while (start <= end && rawCommand[start] == ' ') {
+                            start++;
+                        }
+                        while (end >= start && rawCommand[end] == ' ') {
+                            end--;
+                        }
+                        int writeI = 0;
+                        for (int i = start; i <= end; i++)
+                        {
+                            command[writeI] = rawCommand[i];
+                            writeI++;
+                        }
+                        command[writeI] = '\0';
+                        // if command is empty
+                        if (command[0] == '\0')
+                        {
+                            cout << RED << " Type a command. HELP shows the list." << RESET << endl;
+                            continue;
+                        }
+                        // converting command uppercase
+                        for (int i = 0; command[i] != '\0'; i++)
+                        {
+                            if ('a' <= command[i] && command[i] <= 'z')
+                                command[i] -= 32;
+                        }
+                        // Split command in to tokens
+                        char tokens[MAX_TOKENS][TOKEN_SIZE];
+                        int tlen = 0;
+                        int tokenCount = 0;
+                        for (int i = 0; i < strlen(command); i++)
+                        {
+                            if (command[i] == ' ')
+                            {
+                                if (tlen > 0)
+                                {
+                                    if (tokenCount < MAX_TOKENS)
+                                    {
+                                        tokens[tokenCount][tlen] = '\0';
+                                        tokenCount++;
+                                        tokenCount++;
+                                        tlen = 0;
+                                    }
+
                                 }
                             }
-                            else {
-                                center = '+';
+                            else
+                            {
+                                if (tlen < TOKEN_SIZE - 1)
+                                {
+                                    tokens[tokenCount][tlen] = command[i];
+                                    tlen++;
+                                }
                             }
-
-                            // Top row
-                            topLine[pos] = ' ';
-                            topLine[pos + 1] = ' ';
-                            topLine[pos + 2] = topArm;
-                            topLine[pos + 3] = ' ';
-                            topLine[pos + 4] = ' ';
-                            topLine[pos + 5] = ' ';
-
-                            // Middle row:
-                            if (openLeft) {
-                                midLine[pos] = '-';
-                                midLine[pos + 1] = '-';
-                            }
-                            else {
-                                midLine[pos] = ' ';
-                                midLine[pos + 1] = ' ';
-                            }
-                            midLine[pos + 2] = center;
-                            if (openRight) {
-                                midLine[pos + 3] = '-';
-                                midLine[pos + 4] = '-';
-                            }
-                            else {
-                                midLine[pos + 3] = ' ';
-                                midLine[pos + 4] = ' ';
-                            }
-                            midLine[pos + 5] = ' ';
-
-                            // Bottom row: "  |   "
-                            botLine[pos] = ' ';
-                            botLine[pos + 1] = ' ';
-                            botLine[pos + 2] = botArm;
-                            botLine[pos + 3] = ' ';
-                            botLine[pos + 4] = ' ';
-                            botLine[pos + 5] = ' ';
-
-                            pos += 6;
                         }
-
-                        topLine[pos] = '\0';
-                        midLine[pos] = '\0';
-                        botLine[pos] = '\0';
-
-                        pos = 0;
-                        
-                        cout << "    " << topLine << endl;
-                        cout << "  " << BLUE << i << RESET << " " << midLine << endl;
-                        cout << "    " << botLine << endl;
-
-                        cout << endl;
+                        // for adding \0 at the end of last token
+                        if (tokenCount < MAX_TOKENS && tlen > 0) {
+                            tokens[tokenCount][tlen] = '\0';
+                        }
                     }
                 }
                     
