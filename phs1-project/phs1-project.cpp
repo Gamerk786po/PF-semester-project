@@ -129,6 +129,7 @@ const char RED[] = "\033[31m";
 // Entry Function for our Project
 int main()
 {
+    system("");
     // Arrays to store the highscore table
     char hsName[MAX_SCORES][NAME_SIZE];
     int hsScore[MAX_SCORES];
@@ -379,45 +380,124 @@ int main()
                             fixedTile[r][c] = false;
                         }
                     }
-
-                    // draw the board based on the constant LEVELLAYOUT
-                    for (int i = 0; i < ROWS; i++)
-                    {
-                        for (int j = 0; j < COLS; j++)
+                    int attempts = 0;
+                    int maxAttempts = 500;
+                    bool circuit = true;
+                    int srcR, srcC;
+                    while (attempts < maxAttempts && circuit) {
+                        attempts++;
+                        circuit = false;
+                        // draw the board based on the constant LEVELLAYOUT
+                        for (int i = 0; i < ROWS; i++)
                         {
-                            char layoutCh = LEVEL_LAYOUT[lvl][i][j];
-                            if (layoutCh == 'S')
+                            // Fix all tiles power and fixed to false
+                            for (int r = 0; r < ROWS; r++) 
                             {
-                                tileType[i][j] = SOURCE;
-                                tileRot[i][j] = 0;
-                                fixedTile[i][j] = true;
-                            }
-                            else if (layoutCh == 'B')
-                            {
-                                tileType[i][j] = BATTERY;
-                                tileRot[i][j] = 0;
-                                fixedTile[i][j] = true;
-                            }
-                            else
-                            {
-                                int random = rand() % 100;
-                                int type = STRAIGHT;
-                                int commulative = 0;
-                                for (int k = 0; k < 4; k++)
+                                for (int c = 0; c < COLS; c++) 
                                 {
-                                    commulative += GEN_WEIGHT[k];
-                                    if (random < commulative)
-                                    {
-                                        type = k;
-                                        break;
-                                    }
+                                    powered[r][c] = false;
                                 }
-                                tileType[i][j] = type;
-                                tileRot[i][j] = rand() % 3;
+                            }
+                            for (int j = 0; j < COLS; j++)
+                            {
+                                char layoutCh = LEVEL_LAYOUT[lvl][i][j];
+                                if (layoutCh == 'S')
+                                {
+                                    tileType[i][j] = SOURCE;
+                                    tileRot[i][j] = 0;
+                                    fixedTile[i][j] = true;
+                                    powered[i][j] = true;
+                                    srcR = i;
+                                    srcC = j;
+                                }
+                                else if (layoutCh == 'B')
+                                {
+                                    tileType[i][j] = BATTERY;
+                                    tileRot[i][j] = 0;
+                                    fixedTile[i][j] = true;
+                                }
+                                else
+                                {
+                                    int random = rand() % 100;
+                                    int type = STRAIGHT;
+                                    int commulative = 0;
+                                    for (int k = 0; k < 4; k++)
+                                    {
+                                        commulative += GEN_WEIGHT[k];
+                                        if (random < commulative)
+                                        {
+                                            type = k;
+                                            break;
+                                        }
+                                    }
+                                    tileType[i][j] = type;
+                                    tileRot[i][j] = rand() % 4;
+                                }
                             }
                         }
+                        // DUPLICATE no 1 network check
+                        int queue[COLS * ROWS][2];
+                        // Steps to move around a cell
+                        const int rSteps[DIRS] = { -1,  0,  1,  0 };
+                        const int cSteps[DIRS] = { 0,  1,  0, -1 };
+                        // tail represent start and head represent the end
+                        int head = 0, tail = 0;
+                        queue[tail][0] = srcR;
+                        queue[tail][1] = srcC;
+                        tail++;
+                        // first cell in queue is source
+                        while (head < tail)
+                        {
+                            int r = queue[head][0];
+                            int c = queue[head][1];
+                            head++;
+                            for (int d = 0; d < DIRS; d++)
+                            {
+                                int newR = rSteps[d] + r;
+                                int newC = cSteps[d] + c;
+                                // continue if newR or newC is out of bounds or already powered
+                                if (newR < 0 || newR >= ROWS || newC < 0 || newC >= COLS)
+                                    continue;
+                                if (powered[newR][newC])
+                                    continue;
+                                // opposite of current direction
+                                int opposite = (d + 2) % DIRS;
+                                bool curOpen = BASE_OPEN[tileType[r][c]][(d - tileRot[r][c] + 4) % 4];
+                                bool newOpen = BASE_OPEN[tileType[newR][newC]][(opposite - tileRot[newR][newC] + 4) % 4];
+                                if (curOpen && newOpen)
+                                {
+                                    powered[newR][newC] = true;
+                                    queue[tail][0] = newR;
+                                    queue[tail][1] = newC;
+                                    tail++;
+                                }
+                            }
+                        }
+                        // count poweredCells
+                        int poweredTiles = 0;
+                        int poweredBatteries = 0;
+                        for (int i = 0; i < ROWS; i++)
+                        {
+                            for (int j = 0; j < COLS; j++)
+                            {
+                                if (powered[i][j])
+                                {
+                                    if (tileType[i][j] == BATTERY)
+                                        poweredBatteries++;
+                                    else if (tileType[i][j] != SOURCE)
+                                        poweredTiles++;
+                                }
+                            }
+                        }
+                        // Even if one battery is powered
+                        if (poweredBatteries > 0)
+                            circuit = true;
+                        
                     }
 
+                    // level loop
+                    bool win = false;
+                    while(!win && movesLeft > -1)
                     cout << endl;
                     cout << endl;
                     cout << "================================================================================" << endl;
